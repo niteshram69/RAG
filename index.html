@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Architectures & RAG Pipelines</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.5.0/reveal.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.5.0/theme/black.min.css">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/reveal.js@4.5.0/dist/reveal.js"></script>
+    <style>
+        :root {
+            /* Palette: Modern SaaS Dark Mode */
+            --bg-color: #0f172a;
+            /* Dark Slate/Midnight Blue */
+            --bg-gradient: radial-gradient(circle at 80% 0%, #1e293b 0%, #0f172a 60%);
+
+            --text-primary: #f8fafc;
+            --text-secondary: #cbd5e1;
+
+            /* Viberant Gradients */
+            --gradient-heading: linear-gradient(135deg, #22d3ee 0%, #c084fc 100%);
+            /* Cyan to Purple */
+            --gradient-accent: linear-gradient(135deg, #3b82f6 0%, #f43f5e 100%);
+            /* Blue to Coral */
+
+            /* Glassmorphism */
+            --glass-bg: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            /* Low opacity white */
+            --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+            --backdrop-blur: blur(12px);
+
+            /* Mermaid Colors */
+            --mermaid-cyan: #22d3ee;
+            --mermaid-pink: #f472b6;
+            --mermaid-yellow: #facc15;
+            --mermaid-stroke: #f8fafc;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: var(--bg-gradient);
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            color: var(--text-primary);
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .reveal {
+            font-family: 'Inter', sans-serif;
+            color: var(--text-primary);
+            font-size: 24px;
+        }
+
+        /* Typography */
+        .reveal h1,
+        .reveal h2,
+        .reveal h3,
+        .reveal h4 {
+            font-family: 'Inter', sans-serif;
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            text-transform: none;
+            margin-bottom: 0.6em;
+            line-height: 1.2;
+        }
+
+        .reveal h1 {
+            font-size: 3.5em;
+            background: var(--gradient-heading);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 10px 30px rgba(34, 211, 238, 0.2);
+        }
+
+        .reveal h2 {
+            font-size: 2.2em;
+            background: linear-gradient(90deg, #fff, #94a3b8);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 0;
+        }
+
+        .reveal h3 {
+            color: #fff;
+            background: var(--gradient-accent);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 1.5em;
+            margin-top: 0;
+            width: fit-content;
+        }
+
+        /* Bento Box Grid Layout System */
+        .two-column {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Glass Cards (Bento Boxes) */
+        .glass-card,
+        .neon-box,
+        .neon-magenta {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: var(--glass-shadow);
+            backdrop-filter: var(--backdrop-blur);
+            -webkit-backdrop-filter: var(--backdrop-blur);
+            transition: transform 0.3s ease, border-color 0.3s ease;
+            height: fit-content;
+        }
+
+        .glass-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .card-accent {
+            border-left: 4px solid #3b82f6;
+        }
+
+        /* Code Blocks - Dracula Theme */
+        .reveal pre {
+            background: #282a36;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            margin: 1.5rem 0;
+            width: 100%;
+        }
+
+        .reveal pre code {
+            font-family: 'JetBrains Mono', monospace;
+            color: #f8f8f2;
+            padding: 20px;
+            font-size: 16px;
+            line-height: 1.5;
+            max-height: 500px;
+        }
+
+        /* Lists */
+        .reveal ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .reveal ul li {
+            padding-left: 1.5em;
+            margin-bottom: 0.8em;
+            position: relative;
+            color: var(--text-secondary);
+            font-weight: 400;
+        }
+
+        .reveal ul li::before {
+            content: "•";
+            position: absolute;
+            left: 0;
+            color: #22d3ee;
+            font-weight: bold;
+            font-size: 1.2em;
+            line-height: 1;
+        }
+
+        /* Mermaid Diagrams - High Visibility */
+        .mermaid {
+            display: flex;
+            justify-content: center;
+            background: transparent !important;
+            margin: 2rem 0;
+        }
+
+        .mermaid svg {
+            max-width: 100% !important;
+            height: auto !important;
+            filter: drop-shadow(0 0 10px rgba(34, 211, 238, 0.1));
+        }
+
+        /* Utility Components */
+        .tech-badge {
+            display: inline-flex;
+            align-items: center;
+            background: rgba(34, 211, 238, 0.1);
+            border: 1px solid rgba(34, 211, 238, 0.3);
+            color: #22d3ee;
+            padding: 0.4em 1em;
+            border-radius: 999px;
+            font-size: 0.7em;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            margin-right: 0.5em;
+        }
+
+        .highlight-box {
+            background: linear-gradient(90deg, rgba(34, 211, 238, 0.1), transparent);
+            border-left: 4px solid #22d3ee;
+            padding: 1.5rem;
+            border-radius: 0 12px 12px 0;
+            margin-top: 1.5rem;
+        }
+
+        /* Tables - Clean Modern */
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--glass-border);
+            margin: 2rem 0;
+        }
+
+        th {
+            background: rgba(30, 41, 59, 0.8);
+            color: #fff;
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 0.05em;
+        }
+
+        td {
+            padding: 1rem;
+            border-top: 1px solid var(--glass-border);
+            color: var(--text-secondary);
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        /* Math/Formula */
+        .formula {
+            font-family: 'Times New Roman', serif;
+            font-size: 1.3em;
+            color: #facc15;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+            margin: 1rem 0;
+            border: 1px solid var(--glass-border);
+        }
+
+        /* Reveal.js Overrides */
+        .reveal .controls {
+            color: #22d3ee;
+        }
+
+        .reveal .progress {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .reveal .progress span {
+            background: linear-gradient(90deg, #22d3ee, #c084fc);
+        }
+
+        .reveal .slide-number {
+            color: #94a3b8;
+            background: transparent;
+        }
+
+        /* ... existing styles ... */
+
+        /* CSS Flowchart Framework */
+        .flow-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            margin: 30px 0;
+            width: 100%;
+        }
+
+        .flow-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            width: 100%;
+            flex-wrap: wrap;
+        }
+
+        .flow-step {
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px solid var(--glass-border);
+            padding: 15px 25px;
+            border-radius: 12px;
+            color: var(--text-primary);
+            text-align: center;
+            min-width: 150px;
+            position: relative;
+            backdrop-filter: blur(5px);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s;
+        }
+
+        .flow-step:hover {
+            transform: translateY(-2px);
+            border-color: var(--accent-primary);
+        }
+
+        .flow-step.highlight {
+            border-color: var(--accent-primary);
+            background: rgba(59, 130, 246, 0.1);
+        }
+
+        .flow-step.accent {
+            border-color: var(--accent-secondary);
+            background: rgba(139, 92, 246, 0.1);
+        }
+
+        .flow-step strong {
+            display: block;
+            color: var(--accent-primary);
+            margin-bottom: 5px;
+            font-size: 0.9em;
+            text-transform: uppercase;
+        }
+
+        .flow-arrow {
+            color: var(--text-secondary);
+            font-size: 1.5em;
+            font-weight: bold;
+            opacity: 0.6;
+        }
+
+        .flow-label {
+            font-size: 0.7em;
+            color: var(--text-secondary);
+            margin-top: 5px;
+            font-style: italic;
+        }
+
+        /* Responsive Grid for Bento Diagrams */
+        .bento-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            width: 100%;
+            margin: 20px 0;
+        }
+
+        .bento-item {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="reveal">
+        <div class="slides">
+
+            <!-- Slide 1: Title -->
+            <section>
+                <h1>Advanced Architectures</h1>
+                <h2>& RAG Pipelines</h2>
+                <div style="margin-top: 60px;">
+                    <p>Deep Dive into LLM Internals, Retrieval Systems & AI Workflows</p>
+                    <p style="margin-top: 30px;">
+                        <span class="tech-badge">Transformers</span>
+                        <span class="tech-badge">Vector Search</span>
+                        <span class="tech-badge">Agentic AI</span>
+                        <span class="tech-badge">LLMOps</span>
+                    </p>
+                </div>
+
+            </section>
+
+            <!-- Slide 2: Transformer Architecture Deep Dive -->
+            <section>
+                <h2>Transformer Architecture Deep Dive</h2>
+                <div class="two-column">
+                    <div class="column">
+                        <div class="glass-card">
+                            <h3>Multi-Head Attention</h3>
+                            <div class="formula">
+                                Attention(Q,K,V) = softmax(QK<sup>T</sup>/√d<sub>k</sub>)V
+                            </div>
+                            <ul style="font-size: 0.85em;">
+                                <li class="fragment">Scaled Dot-Product: O(n²) complexity</li>
+                                <li class="fragment">h parallel attention heads (typically h=8,16)</li>
+                                <li class="fragment">Concat(head<sub>1</sub>,...,head<sub>h</sub>)W<sup>O</sup></li>
+                            </ul>
+                        </div>
+                        <div class="highlight-box fragment">
+                            <strong>Feed-Forward Network:</strong><br>
+                            FFN(x) = max(0, xW<sub>1</sub> + b<sub>1</sub>)W<sub>2</sub> + b<sub>2</sub><br>
+                            <em>GELU activation in modern variants</em>
+                        </div>
+                    </div>
+                    <div class="column">
+                        <div class="glass-card card-accent">
+                            <h3>Layer Normalization</h3>
+                            <div class="formula" style="font-size: 1.1em;">
+                                LN(x) = γ ⊙ (x - μ)/√(σ² + ε) + β
+                            </div>
+                            <ul style="font-size: 0.85em;">
+                                <li class="fragment">Pre-LN vs Post-LN architectures</li>
+                                <li class="fragment">RMSNorm: LN without centering (LLaMA)</li>
+                                <li class="fragment">Stabilizes gradients at 10<sup>2</sup>+ layers</li>
+                            </ul>
+                        </div>
+                        <div class="highlight-box fragment">
+                            <strong>Residual Connections:</strong><br>
+                            x<sub>l+1</sub> = x<sub>l</sub> + Sublayer(LN(x<sub>l</sub>))<br>
+                            <em>Prevents vanishing gradients</em>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 3: Context Window Mechanics -->
+            <section>
+                <h2>Context Window Mechanics</h2>
+                <div class="two-column">
+                    <div class="column">
+                        <div class="glass-card">
+                            <h3>RoPE (Rotary Position Embedding)</h3>
+                            <div class="formula" style="font-size: 1em;">
+                                f<sub>{q,k}</sub>(x<sub>m</sub>,m) = R<sup>d</sup><sub>Θ,m</sub> W<sub>{q,k}</sub>
+                                x<sub>m</sub>
+                            </div>
+                            <ul style="font-size: 0.85em;">
+                                <li class="fragment">Rotary matrix R<sub>Θ</sub> encodes relative positions</li>
+                                <li class="fragment">Base frequency Θ<sub>i</sub> = 10000<sup>-2i/d</sup></li>
+                                <li class="fragment"><strong>NTK-aware scaling:</strong> Θ' = Θ · s<sup>d/(d-2)</sup>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="column">
+                        <div class="glass-card card-accent">
+                            <h3>ALiBi (Attention with Linear Biases)</h3>
+                            <div class="formula" style="font-size: 1em;">
+                                softmax(q<sub>i</sub>K<sup>T</sup>/√d<sub>k</sub> + m · [-1, -2, ..., -i])
+                            </div>
+                            <ul style="font-size: 0.85em;">
+                                <li class="fragment">Adds linear bias to attention scores</li>
+                                <li class="fragment">Head-specific slope m = 2<sup>-8h/H</sup></li>
+                                <li class="fragment">Extrapolates beyond training length</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="highlight-box fragment" style="margin-top: 20px;">
+                    <strong>Sliding Window Attention:</strong> Local attention within fixed window size w (e.g., 4096
+                    tokens), reducing complexity from O(n²) to O(n×w). Used in Mistral 7B with Rolling Buffer Cache.
+                </div>
+            </section>
+
+            <!-- Slide 4: Training vs Fine-Tuning -->
+            <section>
+                <h2>Training vs Fine-Tuning Paradigms</h2>
+                <table>
+                    <tr>
+                        <th>Method</th>
+                        <th>Parameters</th>
+                        <th>Memory</th>
+                        <th>Compute</th>
+                        <th>Use Case</th>
+                    </tr>
+                    <tr class="fragment">
+                        <td><strong>Full Fine-tuning</strong></td>
+                        <td>100%</td>
+                        <td>High (2-4× model size)</td>
+                        <td>O(n³)</td>
+                        <td>Domain adaptation</td>
+                    </tr>
+                    <tr class="fragment">
+                        <td><strong>LoRA</strong></td>
+                        <td>0.1-1%</td>
+                        <td>Low (rank r matrices)</td>
+                        <td>O(r×d)</td>
+                        <td>Task specialization</td>
+                    </tr>
+                    <tr class="fragment">
+                        <td><strong>QLoRA</strong></td>
+                        <td>0.1-1%</td>
+                        <td>Minimal (4-bit base)</td>
+                        <td>O(r×d)</td>
+                        <td>Consumer GPU training</td>
+                    </tr>
+                    <tr class="fragment">
+                        <td><strong>Adapter Layers</strong></td>
+                        <td>2-4%</td>
+                        <td>Medium</td>
+                        <td>O(d)</td>
+                        <td>Multi-task learning</td>
+                    </tr>
+                </table>
+                <div class="neon-box fragment" style="margin-top: 20px;">
+                    <strong>LoRA Update:</strong> W = W<sub>0</sub> + BA where B ∈ ℝ<sup>d×r</sup>, A ∈ ℝ<sup>r×k</sup>,
+                    r ≪ min(d,k). Rank r typically 8-64. <em>DoRA (Weight-Decomposed LoRA) further decomposes magnitude
+                        and direction.</em>
+                </div>
+            </section>
+
+            <!-- Slide 5: Inference Optimization -->
+            <section>
+                <h2>Inference Optimization Strategies</h2>
+                <div class="two-column">
+                    <div class="column">
+                        <div class="glass-card">
+                            <h3>KV Cache Management</h3>
+                            <ul style="font-size: 0.85em;">
+                                <li class="fragment">Stores Key/Value tensors per layer</li>
+                                <li class="fragment">Memory: 2 × n_layers × n_heads × d_head × seq_len × batch × bytes
+                                </li>
+                                <li class="fragment"><strong>PagedAttention:</strong> vLLM's block-based allocation
+                                    (like OS virtual memory)</li>
+                                <li class="fragment">Continuous Batching: Iteration-level scheduling</li>
+                            </ul>
+                        </div>
+                        <div class="neon-box neon-magenta fragment">
+                            <h3>Speculative Decoding</h3>
+                            <ul style="font-size: 0.85em;">
+                                <li>Draft model (small) proposes tokens</li>
+                                <li>Target model verifies in parallel</li>
+                                <li>2-3× speedup with acceptance rate α</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="column">
+                        <div class="highlight-box">
+                            <strong>Quantization Formats:</strong>
+                            <ul style="font-size: 0.85em; margin-top: 10px;">
+                                <li class="fragment"><strong>GGML/GGUF:</strong> llama.cpp format, CPU-friendly,
+                                    supports Q4_0, Q5_K_M, Q8_0</li>
+                                <li class="fragment"><strong>AWQ:</strong> Activation-aware Weight Quantization, 4-bit
+                                    with hardware acceleration</li>
+                                <li class="fragment"><strong>GPTQ:</strong> One-shot weight quantization using Hessian
+                                    matrix</li>
+                                <li class="fragment"><strong>SmoothQuant:</strong> Migrates difficulty from activations
+                                    to weights</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 6: Naive vs Advanced RAG -->
+            <section>
+                <h2>The Naive vs Advanced RAG Spectrum</h2>
+                <div class="flow-container">
+                    <div class="flow-row">
+                        <div class="flow-step highlight">
+                            <strong>Naive RAG</strong>
+                            <div class="flow-label">Load → Embed → Retrieve</div>
+                        </div>
+                        <div class="flow-arrow">→</div>
+                        <div class="flow-step highlight">
+                            <strong>Advanced RAG</strong>
+                            <div class="flow-label">Pre-retrieval + Post-retrieval</div>
+                        </div>
+                        <div class="flow-arrow">→</div>
+                        <div class="flow-step accent">
+                            <strong>Modular RAG</strong>
+                            <div class="flow-label">Router + Fusion</div>
+                        </div>
+                        <div class="flow-arrow">→</div>
+                        <div class="flow-step">
+                            <strong>Agentic RAG</strong>
+                            <div class="flow-label">Tools + Planning</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="highlight-box fragment">
+                    <strong>Evolution:</strong> From simple similarity search to <em>adaptive retrieval strategies</em>
+                    with feedback loops and tool integration. Advanced RAG adds 15-25% accuracy improvement on QA
+                    benchmarks.
+                </div>
+            </section>
+
+            <!-- Slide 7: Data Ingestion & Chunking -->
+            <section>
+                <h2>Data Ingestion & Chunking Strategies</h2>
+                <div class="two-column">
+                    <div class="column">
+                        <div class="glass-card">
+                            <h3>Fixed-Size Chunking</h3>
+                            <ul style="font-size: 0.85em;">
+                                <li class="fragment">Overlap: stride s (typically 10-20%)</li>
+                                <li class="fragment">Pros: Simple, predictable token count</li>
+                                <li class="fragment">Cons: Semantic discontinuity at boundaries</li>
+                                <li class="fragment">Complexity: O(n) where n = doc length</li>
+                            </ul>
+                        </div>
+                        <div class="neon-box neon-magenta fragment">
+                            <h3>Semantic Chunking</h3>
+                            <ul style="font-size: 0.85em;">
+                                <li>Embedding similarity threshold θ</li>
+                                <li>Sentence-BERT for coherence scoring</li>
+                                <li>Adaptive boundaries based on Δcos_sim</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="column">
+                        <div class="highlight-box">
+                            <strong>Recursive Character Text Splitter:</strong>
+                            <ul style="font-size: 0.85em; margin-top: 10px;">
+                                <li class="fragment">Hierarchical separators: ["\n\n", "\n", ". ", " "]</li>
+                                <li class="fragment">LangChain implementation: RecursiveCharacterTextSplitter</li>
+                                <li class="fragment">Preserves paragraph → sentence → word structure</li>
+                                <li class="fragment">Metadata injection: headers, source, page numbers</li>
+                            </ul>
+                        </div>
+                        <div class="neon-box fragment" style="border-color: var(--accent-tertiary);">
+                            <h3>Agentic Chunking</h3>
+                            <ul style="font-size: 0.85em;">
+                                <li>LLM-based semantic boundary detection</li>
+                                <li>Proposition-based chunking (propositions as atomic facts)</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 8: Vector Embeddings -->
+            <section>
+                <h2>Vector Embeddings: Dense vs Sparse</h2>
+                <div class="two-column">
+                    <div class="column">
+                        <div class="glass-card">
+                            <h3>Dense Vectors</h3>
+                            <ul style="font-size: 0.85em;">
+                                <li class="fragment">Dimension: 768-4096 (e.g., text-embedding-3-large: 3072)</li>
+                                <li class="fragment">Cosine similarity: sim(u,v) = (u·v)/(||u|| ||v||)</li>
+                                <li class="fragment"><strong>Matryoshka Embeddings:</strong> Nested dimensions [2048,
+                                    1024, 512, 256] with MRL (Matryoshka Representation Learning)</li>
+                                <li class="fragment">Late interaction: ColBERT-style token-level embeddings</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="column">
+                        <div class="glass-card card-accent">
+                            <h3>Sparse Vectors (SPLADE)</h3>
+                            <ul style="font-size: 0.85em;">
+                                <li class="fragment">Vocabulary-sized: ~30,000-50,000 dims</li>
+                                <li class="fragment">BM25 baseline: IDF × term frequency</li>
+                                <li class="fragment">Learned sparse: BERT-based expansion</li>
+                                <li class="fragment">FLOPS regularization for efficiency</li>
+                            </ul>
+                        </div>
+                        <div class="highlight-box fragment">
+                            <strong>Hybrid Representation:</strong><br>
+                            Score = α·Dense<sub>cos</sub> + (1-α)·Sparse<sub>BM25</sub><br>
+                            <em>α typically 0.6-0.8 for semantic-heavy tasks</em>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 9: Vector Database Indexing -->
+            <section>
+                <h2>Vector Database Indexing</h2>
+                <div class="flow-container">
+                    <div class="flow-row">
+                        <div class="flow-step">Raw Text</div>
+                        <div class="flow-arrow">→</div>
+                        <div class="flow-step">Chunks</div>
+                        <div class="flow-arrow">→</div>
+                        <div class="flow-step highlight">Dense Vectors</div>
+                        <div class="flow-arrow">→</div>
+                        <div class="flow-step highlight">HNSW Graph Layers</div>
+                    </div>
+                </div>
+                <div class="two-column" style="margin-top: 20px;">
+                    <div class="column">
+                        <div class="glass-card">
+                            <h3>HNSW (Hierarchical Navigable Small World)</h3>
+                            <ul style="font-size: 0.8em;">
+                                <li class="fragment">Multi-layer proximity graph</li>
+                                <li class="fragment">Construction: O(n log n), Search: O(log n)</li>
+                                <li class="fragment">ef_construction & M parameters tune recall</li>
+                                <li class="fragment">Pinecone, Weaviate, Milvus default</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="column">
+                        <div class="glass-card card-accent">
+                            <h3>IVF (Inverted File Index)</h3>
+                            <ul style="font-size: 0.8em;">
+                                <li class="fragment">k-means clustering: nlist clusters</li>
+                                <li class="fragment">nprobe parameter controls search scope</li>
+                                <li class="fragment">PQ compression: 128 dims → 16 bytes</li>
+                                <li class="fragment">Faiss implementation: IVF_PQ, IVF_HNSW</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 10: Hybrid Search -->
+            <section>
+                <h2>Retrieval Optimization I: Hybrid Search</h2>
+                <div class="two-column" style="margin-top:20px; align-items: center;">
+                    <div class="column">
+                        <div class="flow-container" style="margin:0;">
+                            <div class="flow-step">Query</div>
+                            <div class="flow-arrow">⤡</div>
+                            <div class="flow-row">
+                                <div class="flow-step highlight" style="min-width:120px; font-size:0.8em">
+                                    <strong>Dense</strong>
+                                </div>
+                                <div class="flow-step accent" style="min-width:120px; font-size:0.8em">
+                                    <strong>Sparse</strong>
+                                </div>
+                            </div>
+                            <div class="flow-arrow">⤢</div>
+                            <div class="flow-step">RRF Fusion</div>
+                        </div>
+                    </div>
+                    <div class="column">
+                        <div class="highlight-box fragment" style="margin-top: 0; font-size: 0.8em;">
+                            <strong>Reciprocal Rank Fusion (RRF):</strong><br>
+                            score(d) = Σ 1/(k + rank(d))<br>
+                            <em>Combines semantic & keyword signals.</em>
+                        </div>
+                        <div class="glass-card" style="margin-top: 20px; padding: 15px; font-size: 0.8em">
+                            <strong>Alpha Tuning:</strong> score = α·dense + (1-α)·sparse
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 11: Query Transformation -->
+            <section>
+                <h2>Retrieval Optimization II: Query Transformation</h2>
+                <div class="two-column">
+                    <div class="column">
+                        <div class="glass-card">
+                            <h3>HyDE (Hypothetical Document Embeddings)</h3>
+                            <ul style="font-size: 0.85em;">
+                                <li class="fragment">LLM generates hypothetical answer</li>
+                                <li class="fragment">Embed hypothetical doc, not query</li>
+                                <li class="fragment">Bridges vocabulary gap</li>
+                                <li class="fragment">Particularly effective for short queries</li>
+                            </ul>
+                            <div class="formula" style="font-size: 0.9em; margin-top: 10px;">
+                                q' = Embed(LLM<sub>gen</sub>(prompt<sub>hyde</sub> + q))
+                            </div>
+                        </div>
+                    </div>
+                    <div class="column">
+                        <div class="glass-card card-accent">
+                            <h3>Query Expansion</h3>
+                            <ul style="font-size: 0.85em;">
+                                <li class="fragment"><strong>Multi-Query:</strong> Generate 3-5 variations</li>
+                                <li class="fragment"><strong>Sub-queries:</strong> Decompose complex questions</li>
+                                <li class="fragment"><strong>Step-back:</strong> Abstract to generic concept</li>
+                                <li class="fragment">RAG-Fusion: Reciprocal rank fusion across variants</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="highlight-box fragment" style="margin-top: 20px;">
+                    <strong>Implementation Pattern:</strong><br>
+                    Query → [Rewriter/Expander] → {q<sub>1</sub>, q<sub>2</sub>, ..., q<sub>n</sub>} → Parallel
+                    Retrieval → RRF Fusion → Re-ranking
+                </div>
+            </section>
+
+            <!-- Slide 12: Re-ranking -->
+            <section>
+                <h2>Post-Retrieval: Re-ranking Architectures</h2>
+                <div class="flow-container">
+                    <div class="flow-row">
+                        <div class="flow-step highlight">
+                            <strong>Bi-Encoder</strong>
+                            <div class="flow-label">Fast (Cos Sim)</div>
+                        </div>
+                        <div class="flow-arrow">vs</div>
+                        <div class="flow-step accent">
+                            <strong>Cross-Encoder</strong>
+                            <div class="flow-label">Accurate (Full Attention)</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="two-column" style="margin-top: 20px;">
+                    <div class="column">
+                        <div class="glass-card">
+                            <h3>Two-Stage Pipeline</h3>
+                            <ul style="font-size: 0.85em;">
+                                <li class="fragment">Stage 1: Bi-encoder retrieves top-100</li>
+                                <li class="fragment">Stage 2: Cross-encoder re-ranks top-100 → top-5</li>
+                                <li class="fragment">Latency trade-off: 100× slower but 15-20% MRR improvement</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="column">
+                        <div class="glass-card card-accent">
+                            <h3>ColBERT Late Interaction</h3>
+                            <ul style="font-size: 0.85em;">
+                                <li class="fragment">Token-level embeddings: MaxSim operator</li>
+                                <li class="fragment">Score = Σ<sub>i</sub> max<sub>j</sub>(q<sub>i</sub> ·
+                                    d<sub>j</sub>)</li>
+                                <li class="fragment">PLAID indexing for sub-linear retrieval</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 13: Context Injection & Prompt Engineering -->
+            <section>
+                <h2>Context Injection & Advanced Prompting</h2>
+                <div class="two-column">
+                    <div class="column">
+                        <div class="glass-card">
+                            <h3>Context Window Management</h3>
+                            <ul style="font-size: 0.85em;">
+                                <li class="fragment">Lost in the Middle problem: LLMs ignore middle context</li>
+                                <li class="fragment">Re-ranking injection: Most relevant chunks at boundaries</li>
+                                <li class="fragment">Hierarchical summarization: Compress long docs</li>
+                                <li class="fragment">Metadata tagging: Source, timestamp, relevance score</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="column">
+                        <div class="glass-card card-accent">
+                            <h3>Chain of Thought (CoT)</h3>
+                            <ul style="font-size: 0.85em;">
+                                <li class="fragment">"Let's think step by step" prompting</li>
+                                <li class="fragment">Self-consistency: Sample multiple reasoning paths</li>
+                                <li class="fragment">Tree of Thoughts (ToT): BFS/DFS search over reasoning steps</li>
+                                <li class="fragment">Graph of Thoughts: Merge/split thought nodes</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="highlight-box fragment" style="margin-top: 20px;">
+                    <strong>Contextual Compression:</strong> Use LLM to extract only relevant sentences from retrieved
+                    chunks before final generation. Reduces noise and improves accuracy by 8-12% on long-form QA.
+                </div>
+            </section>
+
+            <!-- Slide 14: From Chains to Agents -->
+            <section>
+                <h2>From Chains to Agents: ReAct Paradigm</h2>
+                <div class="flow-container">
+                    <div class="flow-row">
+                        <div class="flow-step">Input (Quest)</div>
+                        <div class="flow-arrow">→</div>
+                        <div class="flow-step highlight">Reasoning (Thought)</div>
+                        <div class="flow-arrow">⟳</div>
+                        <div class="flow-step accent">Action (Tool)</div>
+                        <div class="flow-arrow">→</div>
+                        <div class="flow-step">Observation</div>
+                    </div>
+                </div>
+                <div class="neon-box fragment" style="margin-top: 20px;">
+                    <h3>ReAct Loop (Reasoning + Acting)</h3>
+                    <div
+                        style="font-family: monospace; font-size: 0.85em; background: #0d0d0d; padding: 15px; border-radius: 5px; margin-top: 10px;">
+                        <span style="color: var(--neon-cyan);">Thought:</span> I need to find current weather data<br>
+                        <span style="color: var(--neon-magenta);">Action:</span> weather_api(query="NYC")<br>
+                        <span style="color: var(--neon-green);">Observation:</span> {"temp": 72, "condition":
+                        "sunny"}<br>
+                        <span style="color: var(--neon-cyan);">Thought:</span> Now I can answer the user's question...
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 15: Tool Use & Function Calling -->
+            <section>
+                <h2>Tool Use & Function Calling</h2>
+                <div class="two-column">
+                    <div class="column">
+                        <div class="glass-card">
+                            <h3>JSON Schema Definition</h3>
+                            <pre style="font-size: 0.6em; margin-top: 10px;"><code class="json">{
+  "name": "search_database",
+  "description": "Query vector DB",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "query": {"type": "string"},
+      "top_k": {"type": "integer", "default": 5}
+    },
+    "required": ["query"]
+  }
+}</code></pre>
+                        </div>
+                    </div>
+                    <div class="column">
+                        <div class="glass-card card-accent">
+                            <h3>Function Calling Flow</h3>
+                            <ul style="font-size: 0.85em;">
+                                <li class="fragment">LLM generates tool_call object</li>
+                                <li class="fragment">Executor validates schema</li>
+                                <li class="fragment">Parallel execution: async/await</li>
+                                <li class="fragment">Result injection into context</li>
+                                <li class="fragment">Retry logic with exponential backoff</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="highlight-box fragment" style="margin-top: 20px;">
+                    <strong>Toolformer Approach:</strong> Supervised fine-tuning to teach LLM when to invoke APIs.
+                    Training data: <em>&lt;API&gt; calculator(123+456) → 579</em>. Reduces hallucination in
+                    arithmetic/factual queries.
+                </div>
+            </section>
+
+            <!-- Slide 16: Memory Systems -->
+            <section>
+                <h2>Memory Systems Architecture</h2>
+                <div class="bento-grid">
+                    <div class="bento-item">
+                        <strong>Short-Term Memory</strong>
+                        <p>Buffer (k-turns)</p>
+                    </div>
+                    <div class="bento-item highlight">
+                        <strong>Working Memory</strong>
+                        <p>Active Context</p>
+                    </div>
+                    <div class="bento-item">
+                        <strong>Long-Term Memory</strong>
+                        <p>Vector Store</p>
+                    </div>
+                </div>
+                <div class="two-column" style="margin-top: 20px;">
+                    <div class="column">
+                        <div class="glass-card">
+                            <h3>Buffer Strategies</h3>
+                            <ul style="font-size: 0.85em;">
+                                <li class="fragment">ConversationBuffer: Raw history</li>
+                                <li class="fragment">ConversationBufferWindow: Last k turns</li>
+                                <li class="fragment">ConversationSummaryBuffer: Summarize older turns</li>
+                                <li class="fragment">TokenBuffer: Max token constraint</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="column">
+                        <div class="glass-card card-accent">
+                            <h3>Vector Memory Retrieval</h3>
+                            <ul style="font-size: 0.85em;">
+                                <li class="fragment">ConversationEntityMemory: Extract entities</li>
+                                <li class="fragment">VectorStoreRetrieverMemory: Semantic search</li>
+                                <li class="fragment">CombinedMemory: Multiple backends</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 17: Multi-Agent Orchestration -->
+            <section>
+                <h2>Multi-Agent Orchestration</h2>
+                <div class="flow-container">
+                    <div class="flow-step highlight">It Supervisor Agent</div>
+                    <div class="flow-arrow">↓ (Delegates)</div>
+                    <div class="flow-row">
+                        <div class="flow-step">Research Agent</div>
+                        <div class="flow-step">Coding Agent</div>
+                        <div class="flow-step">Review Agent</div>
+                    </div>
+                </div>
+                <div class="highlight-box fragment" style="margin-top: 20px;">
+                    <strong>Communication Protocols:</strong> Function Message schema, Shared Message Bus
+                    (Redis/RabbitMQ), or Direct RPC. AutoGen uses <em>conversable agents</em> with explicit speaker
+                    selection.
+                </div>
+            </section>
+
+            <!-- Slide 18: Graph-Based Workflows -->
+            <section>
+                <h2>Graph-Based Workflows: LangGraph</h2>
+                <div class="flow-container">
+                    <div class="flow-row">
+                        <div class="flow-step">Start</div>
+                        <div class="flow-arrow">→</div>
+                        <div class="flow-step highlight">Decision Node</div>
+                        <div class="flow-arrow">⟳ Cycle</div>
+                        <div class="flow-step">Process Node</div>
+                        <div class="flow-arrow">→</div>
+                        <div class="flow-step accent">End</div>
+                    </div>
+                </div>
+                <div class="two-column" style="margin-top: 20px;">
+                    <div class="column">
+                        <div class="glass-card">
+                            <h3>Cyclic vs DAG</h3>
+                            <ul style="font-size: 0.85em;">
+                                <li class="fragment"><strong>DAG:</strong> Directed Acyclic Graph (Airflow style)</li>
+                                <li class="fragment"><strong>Cyclic:</strong> ReAct loops, human-in-the-loop</li>
+                                <li class="fragment">State persistence: Checkpointer interface</li>
+                                <li class="fragment">Streaming: Token-by-token output</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="column">
+                        <div class="glass-card card-accent">
+                            <h3>LangGraph Primitives</h3>
+                            <ul style="font-size: 0.85em;">
+                                <li class="fragment">StateGraph: Typed state dictionary</li>
+                                <li class="fragment">Nodes: Python functions or Runnable</li>
+                                <li class="fragment">Edges: Conditional routing logic</li>
+                                <li class="fragment">Persistence: SQLite/Postgres checkpointing</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 19: Guardrails & Security -->
+            <section>
+                <h2>Guardrails & Security</h2>
+                <div class="two-column">
+                    <div class="column">
+                        <div class="glass-card">
+                            <h3>Prompt Injection Defense</h3>
+                            <ul style="font-size: 0.85em;">
+                                <li class="fragment">Input sanitization: Delimiter validation</li>
+                                <li class="fragment">Instruction hierarchy: System > User</li>
+                                <li class="fragment">Prompt injection detection models</li>
+                                <li class="fragment">Output filtering: Topic/keyword blocklists</li>
+                                <li class="fragment">Tool permission scoping: Least privilege</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="column">
+                        <div class="glass-card card-accent">
+                            <h3>PII Protection</h3>
+                            <ul style="font-size: 0.85em;">
+                                <li class="fragment">Presidio/Spacy NER detection</li>
+                                <li class="fragment">Regex patterns: SSN, CC, Email</li>
+                                <li class="fragment">Differential privacy: ε-differential guarantees</li>
+                                <li class="fragment">Federated learning: On-device fine-tuning</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="highlight-box fragment" style="margin-top: 20px;">
+                    <strong>NeMo Guardrails:</strong> Colang specification for controllable dialog. Define flows:
+                    <em>define user ask politics → bot refuse respond</em>. Runtime safety checks on input/output.
+                </div>
+            </section>
+
+            <!-- Slide 20: RAG Evaluation Triad -->
+            <section>
+                <h2>RAG Evaluation Triad</h2>
+                <div class="bento-grid">
+                    <div class="bento-item highlight">
+                        <strong>Context Relevance</strong>
+                        <p>Retrieve Quality</p>
+                    </div>
+                    <div class="bento-item accent">
+                        <strong>Groundedness</strong>
+                        <p>No Hallucination</p>
+                    </div>
+                    <div class="bento-item">
+                        <strong>Answer Relevance</strong>
+                        <p>User Intent</p>
+                    </div>
+                </div>
+                <div class="two-column" style="margin-top: 20px;">
+                    <div class="column">
+                        <div class="glass-card">
+                            <h3>Metric Definitions</h3>
+                            <ul style="font-size: 0.85em;">
+                                <li class="fragment"><strong>Context Relevance:</strong> % of retrieved sentences
+                                    relevant to query (Precision@K)</li>
+                                <li class="fragment"><strong>Groundedness:</strong> % of response claims supported by
+                                    context</li>
+                                <li class="fragment"><strong>Answer Relevance:</strong> Response addresses question (no
+                                    fluff)</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="column">
+                        <div class="glass-card card-accent">
+                            <h3>LLM-as-Judge</h3>
+                            <ul style="font-size: 0.85em;">
+                                <li class="fragment">GPT-4/Claude as evaluator</li>
+                                <li class="fragment">Binary/Scale classification</li>
+                                <li class="fragment">Chain-of-thought reasoning for decisions</li>
+                                <li class="fragment">Human alignment validation</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 21: Automated Eval Frameworks -->
+            <section>
+                <h2>Automated Evaluation Frameworks</h2>
+                <div class="two-column">
+                    <div class="column">
+                        <div class="glass-card">
+                            <h3>RAGAS</h3>
+                            <ul style="font-size: 0.85em;">
+                                <li class="fragment">Faithfulness: Answer vs Context entailment</li>
+                                <li class="fragment">Answer Relevancy: Semantic match</li>
+                                <li class="fragment">Context Precision: Signal-to-noise ratio</li>
+                                <li class="fragment">Context Recall: Coverage of ground truth</li>
+                                <li class="fragment">Aspect Critique: Custom criteria</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="column">
+                        <div class="glass-card card-accent">
+                            <h3>TruLens & DeepEval</h3>
+                            <ul style="font-size: 0.85em;">
+                                <li class="fragment"><strong>TruLens:</strong> Feedback functions, instrumentation</li>
+                                <li class="fragment"><strong>DeepEval:</strong> G-Eval, Summarization, Bias metrics</li>
+                                <li class="fragment">A/B testing: Champion vs Challenger</li>
+                                <li class="fragment">Regression detection: CI/CD integration</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="highlight-box fragment" style="margin-top: 20px;">
+                    <strong>Golden Dataset Construction:</strong> Synthetic generation with LLM (SDG) + Human curation.
+                    Minimum 100-300 diverse test cases covering edge cases, multi-hop, and adversarial examples.
+                </div>
+            </section>
+
+            <!-- Slide 22: Latency vs Accuracy -->
+            <section>
+                <h2>Latency vs Accuracy Trade-offs</h2>
+                <div class="bento-grid">
+                    <div class="bento-item">
+                        <strong>Premium</strong>
+                        <p>GPT-4 + Cross-Encoder</p>
+                    </div>
+                    <div class="bento-item highlight">
+                        <strong>Balanced</strong>
+                        <p>GPT-3.5 + Hybrid</p>
+                    </div>
+                    <div class="bento-item accent">
+                        <strong>Economy</strong>
+                        <p>Llama-3 + HNSW</p>
+                    </div>
+                </div>
+                <table style="margin-top: 20px; font-size: 0.8em;">
+                    <tr>
+                        <th>Component</th>
+                        <th>Premium</th>
+                        <th>Balanced</th>
+                        <th>Economy</th>
+                    </tr>
+                    <tr class="fragment">
+                        <td>LLM</td>
+                        <td>GPT-4/Claude-3</td>
+                        <td>GPT-3.5/Mixtral</td>
+                        <td>Llama-3-8B-GGUF</td>
+                    </tr>
+                    <tr class="fragment">
+                        <td>Embedding</td>
+                        <td>text-embedding-3-large</td>
+                        <td>text-embedding-3-small</td>
+                        <td>all-MiniLM-L6-v2</td>
+                    </tr>
+                    <tr class="fragment">
+                        <td>Retrieval</td>
+                        <td>Cross-encoder + Hybrid</td>
+                        <td>Bi-encoder + HNSW</td>
+                        <td>Flat Index + BM25</td>
+                    </tr>
+                    <tr class="fragment">
+                        <td>Cost/1K queries</td>
+                        <td>$50-100</td>
+                        <td>$5-10</td>
+                        <td>$0.10 (compute)</td>
+                    </tr>
+                </table>
+            </section>
+
+            <!-- Slide 23: Observability -->
+            <section>
+                <h2>Observability & Tracing</h2>
+                <div class="flow-container">
+                    <div class="flow-row">
+                        <div class="flow-step">App</div>
+                        <div class="flow-arrow">→</div>
+                        <div class="flow-step highlight">Collector</div>
+                        <div class="flow-arrow">→</div>
+                        <div class="flow-step accent">LangSmith (Traces)</div>
+                    </div>
+                </div>
+                <div class="two-column" style="margin-top: 20px;">
+                    <div class="column">
+                        <div class="glass-card">
+                            <h3>Tracing Dimensions</h3>
+                            <ul style="font-size: 0.85em;">
+                                <li class="fragment">Token usage: Input/Output/Total</li>
+                                <li class="fragment">Latency: TTFT, TBT, E2E</li>
+                                <li class="fragment">Retrieval: Hit rate, MRR, NDCG</li>
+                                <li class="fragment">Cost: Per request, per user</li>
+                                <li class="fragment">Feedback: 👍/👎 explicit signals</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="column">
+                        <div class="glass-card card-accent">
+                            <h3>Key Metrics</h3>
+                            <ul style="font-size: 0.85em;">
+                                <li class="fragment">P50/P95/P99 latency percentiles</li>
+                                <li class="fragment">Error rates: Timeout, Rate limit, Content filter</li>
+                                <li class="fragment">Embedding drift: Cosine distance over time</li>
+                                <li class="fragment">User satisfaction: CSAT correlation</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Slide 24: Future Trends -->
+            <section>
+                <h2>Future Trends & Disruption</h2>
+                <div class="two-column">
+                    <div class="column">
+                        <div class="glass-card">
+                            <h3>Long-Context LLMs</h3>
+                            <ul style="font-size: 0.85em;">
+                                <li class="fragment">Claude 3: 200K context</li>
+                                <li class="fragment">Gemini 1.5 Pro: 1M tokens</li>
+                                <li class="fragment">RAG vs Long-context trade-off</li>
+                                <li class="fragment">"Needle in Haystack" retrieval accuracy</li>
+                                <li class="fragment"><em>RAG still wins on cost & latency for large corpora</em></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="column">
+                        <div class="glass-card card-accent">
+                            <h3>Multimodal RAG</h3>
+                            <ul style="font-size: 0.85em;">
+                                <li class="fragment">CLIP embeddings: Image + Text</li>
+                                <li class="fragment">ColPali: Vision-language document retrieval</li>
+                                <li class="fragment">Audio/Speech: Whisper transcription + RAG</li>
+                                <li class="fragment">Unified embedding spaces</li>
+                                <li class="fragment">Any-to-any retrieval architectures</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="highlight-box fragment" style="margin-top: 20px;">
+                    <strong>Emerging Patterns:</strong> RAPTOR (Recursive Abstractive Processing for Tree-Organized
+                    Retrieval), Self-RAG (Reflection tokens), Corrective RAG (CRAG) with web search fallback.
+                </div>
+            </section>
+
+            <!-- Slide 25: Summary & Checklist -->
+            <section>
+                <h2>Summary & Architectural Checklist</h2>
+                <div class="glass-card" style="max-height: 500px; overflow-y: auto;">
+                    <h3>Production RAG Checklist</h3>
+                    <div style="font-size: 0.75em; column-count: 2; column-gap: 40px; text-align: left;">
+                        <p style="color: var(--accent-primary); font-weight: bold; margin-top: 0;">Data Layer:</p>
+                        <ul style="font-size: 0.9em; margin-bottom: 15px;">
+                            <li>☐ Semantic chunking with overlap</li>
+                            <li>☐ Metadata enrichment (headers, tags)</li>
+                            <li>☐ Incremental indexing pipeline</li>
+                        </ul>
+
+                        <p style="color: var(--accent-primary); font-weight: bold;">Retrieval:</p>
+                        <ul style="font-size: 0.9em; margin-bottom: 15px;">
+                            <li>☐ Hybrid search (Dense + Sparse)</li>
+                            <li>☐ Query transformation (HyDE/Expansion)</li>
+                            <li>☐ Re-ranking (Cross-encoder)</li>
+                            <li>☐ HNSW with ef_construction tuning</li>
+                        </ul>
+
+                        <p style="color: var(--accent-primary); font-weight: bold;">Generation:</p>
+                        <ul style="font-size: 0.9em; margin-bottom: 15px;">
+                            <li>☐ Contextual compression</li>
+                            <li>☐ Prompt versioning</li>
+                            <li>☐ Temperature/top-p tuning</li>
+                        </ul>
+
+                        <p style="color: var(--accent-primary); font-weight: bold;">Evaluation:</p>
+                        <ul style="font-size: 0.9em; margin-bottom: 15px;">
+                            <li>☐ RAGAS metrics baseline</li>
+                            <li>☐ Golden dataset (300+ cases)</li>
+                            <li>☐ A/B test framework</li>
+                        </ul>
+
+                        <p style="color: var(--accent-primary); font-weight: bold;">Ops:</p>
+                        <ul style="font-size: 0.9em; margin-bottom: 15px;">
+                            <li>☐ Tracing (LangSmith/Phoenix)</li>
+                            <li>☐ P95 latency monitoring</li>
+                            <li>☐ Cost allocation per user</li>
+                            <li>☐ Guardrails & PII masking</li>
+                        </ul>
+                    </div>
+                </div>
+                <div
+                    style="margin-top: 20px; text-align: center; background: var(--gradient-text); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; font-size: 1.5em; font-weight: 800; letter-spacing: -0.02em;">
+                    Build. Evaluate. Iterate. Deploy.
+                </div>
+            </section>
+
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/reveal.js@4.5.0/dist/reveal.js"></script>
+    <script>
+
+
+        // Initialize Reveal
+        Reveal.initialize({
+            hash: true,
+            slideNumber: 'c/t',
+            transition: 'slide',
+            transitionSpeed: 'default',
+            backgroundTransition: 'fade',
+            controls: true,
+            progress: true,
+            center: true,
+            width: 1200,
+            height: 700,
+            margin: 0.04,
+            minScale: 0.2,
+            maxScale: 2.0,
+            fragments: false,
+            fragmentInURL: true,
+            autoAnimate: true,
+            pdfSeparateFragments: false
+        });
+
+
+    </script>
+</body>
+
+</html>
